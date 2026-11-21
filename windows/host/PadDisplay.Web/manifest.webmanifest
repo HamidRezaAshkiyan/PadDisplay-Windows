@@ -1,0 +1,8 @@
+{
+  "name": "PadDisplay",
+  "short_name": "PadDisplay",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121416",
+  "theme_color": "#121416"
+}

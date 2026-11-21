@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+_ref/
+*.user
+*.suo
+TestResults/
+artifacts/
+*.cat
+*.cer
+driver-out/

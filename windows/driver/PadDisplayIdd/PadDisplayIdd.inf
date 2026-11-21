@@ -1,0 +1,67 @@
+;
+; PadDisplayIdd.inf
+;
+
+[Version]
+Signature="$Windows NT$"
+ClassGUID = {4D36E968-E325-11CE-BFC1-08002BE10318}
+Class = Display
+ClassVer = 2.0
+Provider=%ManufacturerName%
+CatalogFile=PadDisplayIdd.cat
+DriverVer=11/21/2026,1.0.0.0
+PnpLockdown=1
+
+[Manufacturer]
+%ManufacturerName%=Standard,NT$ARCH$.10.0...22000
+
+[Standard.NT$ARCH$.10.0...22000]
+%DeviceName%=PadDisplay_Install, Root\PadDisplay
+
+[SourceDisksFiles]
+PadDisplayIdd.dll=1
+
+[SourceDisksNames]
+1 = %DiskName%
+
+[PadDisplay_Install.NT]
+Include=WUDFRD.inf
+Needs=WUDFRD.NT
+CopyFiles=UMDriverCopy
+
+[PadDisplay_Install.NT.hw]
+Include=WUDFRD.inf
+Needs=WUDFRD.NT.HW
+AddReg = PadDisplay_HardwareDeviceSettings
+
+[PadDisplay_HardwareDeviceSettings]
+HKR,, "UpperFilters", %REG_MULTI_SZ%, "IndirectKmd"
+HKR, "WUDF", "DeviceGroupId", %REG_SZ%, "PadDisplayIddGroup"
+
+[PadDisplay_Install.NT.Services]
+Include=WUDFRD.inf
+Needs=WUDFRD.NT.Services
+
+[PadDisplay_Install.NT.Wdf]
+UmdfService=PadDisplayIdd,PadDisplayIdd_Install
+UmdfServiceOrder=PadDisplayIdd
+UmdfKernelModeClientPolicy = AllowKernelModeClients
+
+[PadDisplayIdd_Install]
+UmdfLibraryVersion=$UMDFVERSION$
+ServiceBinary=%12%\UMDF\PadDisplayIdd.dll
+UmdfExtensions = IddCx0104
+
+[DestinationDirs]
+UMDriverCopy=12,UMDF
+
+[UMDriverCopy]
+PadDisplayIdd.dll
+
+[Strings]
+ManufacturerName="PadDisplay"
+DiskName = "PadDisplay Installation Disk"
+DeviceName="PadDisplay Virtual Display"
+
+REG_MULTI_SZ = 0x00010000
+REG_SZ = 0x00000000

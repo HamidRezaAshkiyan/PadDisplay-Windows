@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>PadDisplay</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main id="stage">
+    <canvas id="screen"></canvas>
+    <canvas id="cursor"></canvas>
+    <section id="gate">
+      <p class="brand">PadDisplay</p>
+      <h1 id="headline">Waiting for the desktop</h1>
+      <p id="detail">Keep this page open. Touch moves the pointer on the virtual monitor.</p>
+      <button id="full" type="button">Fill the screen</button>
+    </section>
+    <p id="latency" hidden></p>
+  </main>
+  <script src="/viewer.js"></script>
+</body>
+</html>

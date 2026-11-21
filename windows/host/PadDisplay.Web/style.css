@@ -1,0 +1,92 @@
+:root {
+  --ink: #e7e1d6;
+  --muted: #a3988c;
+  --amber: #e0a15a;
+  --bg: #121416;
+  --panel: rgba(18, 20, 22, 0.82);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Avenir Next", "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 500px at 20% -10%, rgba(224, 161, 90, 0.16), transparent 55%),
+    var(--bg);
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#cursor { pointer-events: none; }
+
+#gate {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 1.5rem;
+  max-width: 36rem;
+  padding: 1.25rem 1.35rem 1.35rem;
+  background: var(--panel);
+  border: 1px solid rgba(231, 225, 214, 0.12);
+}
+
+.brand {
+  margin: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  color: var(--amber);
+}
+
+h1 {
+  margin: 0.35rem 0 0.4rem;
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+#detail {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+button {
+  margin-top: 1rem;
+  border: 0;
+  background: var(--amber);
+  color: #1a140e;
+  font: inherit;
+  font-weight: 650;
+  padding: 0.7rem 1rem;
+}
+
+#latency {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.9rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--ink);
+  text-shadow: 0 1px 2px #000;
+}
+
+body.live #gate { display: none; }
