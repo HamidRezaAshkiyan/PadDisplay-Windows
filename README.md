@@ -1,48 +1,47 @@
-# PadDisplay
+# PadDisplay for Windows
 
-PadDisplay turns an iPad into a real Windows extended monitor. A test-signed [Indirect Display](https://learn.microsoft.com/windows-hardware/drivers/display/indirect-display-driver-model-overview) driver adds the monitor. The Windows host captures that monitor, encodes it as H.265 (H.264 if the iPad cannot decode HEVC), and serves a Safari page. Touch on the page moves the pointer on that monitor.
+Turn your iPad into a real Windows extended monitor over **Wi-Fi** or **USB cable** using **Safari** — **no iOS app and no Apple Developer account required**.
 
-There is no iOS app and no Apple Developer account. The iPad only needs Safari.
+Feature-matched companion to [PadDisplay (macOS)](https://github.com/HamidRezaAshkiyan/PadDisplay).
 
-## What you run
+## Features
 
+- **Dual-Mode Streaming (Works Out-of-the-Box on iPad Safari):**
+  - **Instant HTTP (`:8080`)**: Zero-setup JPEG streaming that works immediately on any iPad over LAN/USB.
+  - **60fps HTTPS (`:8443`)**: Built-in pure-.NET Local Root CA + 1-tap `.mobileconfig` profile so iPad Safari unlocks hardware **HEVC (H.265) / H.264 WebCodecs** at 60 FPS.
+- **Security:** 4-digit PIN authentication + 1-click **Allow / Deny** approval prompts on your PC.
+- **Auto-Match iPad Resolution & Rotation:** Dynamically adapts virtual display resolution and orientation when your iPad connects or rotates, plus 5 named presets (`iPad Pro 13"`, `11"`, `Air 10.9"`, `mini 8.3"`, `1080p`), Portrait/Landscape toggle, and HiDPI (2×).
+- **Adaptive Latency Profiles:** `Auto` (automatic congestion throttling), `Low Latency`, and `Quality`, with on-demand encoding (zero encoding overhead when no iPad is connected).
+- **Safari PWA Viewer:** Zero-copy WebGL2 renderer, auto-hiding glassmorphic HUD (3-finger tap to toggle), Fit/Fill, Touch toggle, long-press & 2-finger tap right-click, 2-finger smooth horizontal & vertical scroll, and Apple Pencil support.
+- **Modern Dark Tray UI:** Live Wi-Fi & USB Personal Hotspot detection (auto-switches when plugged in), QR code, stable `.local` URL toggle, live telemetry (`enc + net + dec ms • Mbps • drop`), and 1-click Firewall rule setup.
+- **Mirror Mode Fallback:** Test or mirror your primary monitor immediately even without installing the virtual display driver.
+
+## Quick Start
+
+### Option 1 — Download Prebuilt Release
+Download `PadDisplay-Windows-v*-win-x64.zip` from [GitHub Releases](https://github.com/HamidRezaAshkiyan/PadDisplay-Windows/releases), extract it, and run `PadDisplay.Host.exe`.
+
+### Option 2 — Build from Source
 ```powershell
 dotnet run --project windows/host/PadDisplay.Host -c Release
 ```
 
-The tray window shows the viewer URL and a QR code. On the iPad, open that URL in Safari. Use **Add to Home Screen** if you want it without the Safari toolbar.
+1. Click **Allow Firewall** (or run `scripts/allow-firewall.ps1` as Administrator to open TCP `8080` and `8443`).
+2. Click **Start** (enable **Mirror primary** if you haven't installed the IddCx driver yet).
+3. Scan the QR code on your iPad in Safari.
+4. For 60fps hardware HEVC/H.264, tap **Upgrade to 60fps HTTPS** in the iPad HUD and install the 1-tap Local CA profile once.
 
-`--selftest` mirrors the primary monitor for a few seconds and exits 0 when HEVC frames and a keyframe arrive. That path does not need the driver.
+## Virtual Display Driver (Extended Monitor)
+
+Extended display mode uses a test-signed UMDF [Indirect Display (IddCx)](https://learn.microsoft.com/windows-hardware/drivers/display/indirect-display-driver-model-overview) driver in `windows/driver/PadDisplayIdd`. Building requires Visual Studio + Windows Driver Kit (WDK); see `docs/setup-windows.md` and `scripts/build-driver.ps1` / `scripts/install-driver.ps1`.
 
 ## Layout
 
 | Path | Role |
 | --- | --- |
-| `windows/driver/PadDisplayIdd` | UMDF IddCx driver. Plugs and unplugs the monitor. It does not encode. |
-| `windows/host/PadDisplay.Core` | DXGI capture, Media Foundation encode, HTTP/WebSocket, input injection |
-| `windows/host/PadDisplay.Host` | Tray UI |
-| `windows/host/PadDisplay.Web` | Safari viewer (copied into the host output as `wwwroot`) |
-| `tools/LatencyProbe` | Connects to a running host and prints frame, RTT, and encode numbers |
-| `docs` | Protocol, Windows setup, iPad setup, verification |
-
-## Network
-
-The host listens on port **24752**.
-
-- Same Wi-Fi: open `http://<pc-lan-ip>:24752/`.
-- USB cable: turn on **Personal Hotspot** over USB on the iPad, then open the host URL on the tether adapter (often `172.20.10.x` or an Apple Mobile Device Ethernet adapter). The host prefers that address when it is present.
-- The host listens on every interface at port 24752. No URL reservation is required. If the iPad cannot connect, allow inbound TCP 24752 with `scripts/allow-firewall.ps1` from an elevated prompt.
-
-Set `PADDISPLAY_PORT` to move the port.
-
-## Latency
-
-Hardware HEVC first (Quick Sync, NVENC, or AMF). H.264 uses the software encoder so a client that opens the page after the stream has started still receives an IDR. The encoder is low-latency, with B-frames off and a short GOP. Each client keeps at most one unsent frame, and an unsent keyframe is not replaced by a delta. A new client is sent the latest IDR with its welcome. The cursor is a separate message, so it can move while the desktop is idle.
-
-On a localhost mirror of a 1920×1080 desktop (Intel UHD 770, Windows 11), `--selftest` measured hardware HEVC at about 6 ms encode and 0.3 ms RTT. The H.264 fallback is the software encoder (about 4 ms on this PC) because the Intel hardware H.264 encoder does not emit a later IDR for a client that joins after the stream starts. The iPad overlay adds decode time on top of RTT/2 + encode. See `docs/verification.md`.
-
-## Driver
-
-Building the driver needs Visual Studio plus the Windows Driver Kit. This machine did not have the WDK, so the driver is source plus `scripts/build-driver.ps1` and `scripts/install-driver.ps1`. Install is test-signed only. Steps are in `docs/setup-windows.md`.
-
-The driver is derived from Microsoft's [Indirect Display sample](https://github.com/microsoft/Windows-driver-samples/tree/main/video/IndirectDisplay), which is MIT licensed. See `NOTICE.md`.
+| `windows/driver/PadDisplayIdd` | UMDF IddCx virtual display driver |
+| `windows/host/PadDisplay.Core` | DXGI capture, Media Foundation HEVC/H.264 + JPEG encoders, pure-.NET `CertManager`, dual HTTP/HTTPS `ViewerServer`, PIN/approval auth, `PointerInjector` |
+| `windows/host/PadDisplay.Host` | Dark-mode Windows tray UI (`MainForm`) & `--selftest` |
+| `windows/host/PadDisplay.Web` | Safari PWA viewer (WebGL2 renderer, floating HUD, touch/Pencil gestures) |
+| `tests/PadDisplay.Core.Tests` | xUnit unit & end-to-end HTTP/HTTPS/TLS/WebSocket auth tests |
+| `tools/LatencyProbe` | CLI probe measuring FPS, RTT, and encode latency |

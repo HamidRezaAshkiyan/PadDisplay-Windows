@@ -22,6 +22,7 @@ internal static class Program
     {
         var root = Path.Combine(AppContext.BaseDirectory, "wwwroot");
         using var session = new PadDisplay.Core.PadDisplaySession(root);
+        session.RequireAuth = false;
         Console.WriteLine("server");
         session.StartServer();
         Console.WriteLine(session.Status);

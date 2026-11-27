@@ -10,7 +10,10 @@ public readonly record struct PixelRect(int Left, int Top, int Width, int Height
 
 public readonly record struct MonitorDesc(string DeviceName, string FriendlyName, PixelRect Bounds, bool Primary)
 {
-    public bool IsPadDisplay => FriendlyName.Contains("PadDisplay", StringComparison.OrdinalIgnoreCase);
+    public bool IsPadDisplay =>
+        FriendlyName.Contains("PadDisplay", StringComparison.OrdinalIgnoreCase) ||
+        FriendlyName.Contains("IddSample", StringComparison.OrdinalIgnoreCase) ||
+        FriendlyName.Contains("Virtual Display", StringComparison.OrdinalIgnoreCase);
 }
 
 public static class MonitorLocator
@@ -100,6 +103,16 @@ public static class MonitorLocator
 
 public static class PointerInjector
 {
+    public static (int X, int Y) MapNormalizedPoint(double x, double y, PixelRect bounds)
+    {
+        var clampedX = Math.Clamp(x, 0.0, 1.0);
+        var clampedY = Math.Clamp(y, 0.0, 1.0);
+        return (
+            bounds.Left + (int)Math.Round(clampedX * bounds.Width),
+            bounds.Top + (int)Math.Round(clampedY * bounds.Height)
+        );
+    }
+
     public static bool Apply(InputMessage input, PixelRect bounds)
     {
         if (bounds.Width <= 1 || bounds.Height <= 1)
@@ -107,35 +120,59 @@ public static class PointerInjector
             return false;
         }
 
-        var x = bounds.Left + (int)(Math.Clamp(input.X, 0, 1) * bounds.Width);
-        var y = bounds.Top + (int)(Math.Clamp(input.Y, 0, 1) * bounds.Height);
-        var abs = ToAbsolute(x, y);
+        var (px, py) = MapNormalizedPoint(input.X, input.Y, bounds);
+        var abs = ToAbsolute(px, py);
+        var action = (input.Action ?? input.Phase ?? "move").ToLowerInvariant();
+
+        if (action == "rightclick")
+        {
+            var inputs = new[]
+            {
+                MakeMouse(abs.X, abs.Y, Native.MouseEventAbsolute | Native.MouseEventVirtualDesk | Native.MouseEventMove | Native.MouseEventRightDown, 0),
+                MakeMouse(abs.X, abs.Y, Native.MouseEventAbsolute | Native.MouseEventVirtualDesk | Native.MouseEventRightUp, 0)
+            };
+            return Native.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Native.Input>()) == inputs.Length;
+        }
+
+        if (action is "scroll" or "wheel")
+        {
+            var list = new List<Native.Input>(3)
+            {
+                MakeMouse(abs.X, abs.Y, Native.MouseEventAbsolute | Native.MouseEventVirtualDesk | Native.MouseEventMove, 0)
+            };
+
+            var dy = input.Dy.HasValue ? (int)Math.Round(input.Dy.Value * 3.0) : -input.Wheel;
+            var dx = input.Dx.HasValue ? (int)Math.Round(input.Dx.Value * 3.0) : 0;
+
+            if (dy != 0)
+            {
+                list.Add(MakeMouse(abs.X, abs.Y, Native.MouseEventWheel, dy));
+            }
+            if (dx != 0)
+            {
+                // Positive MOUSEEVENTF_HWHEEL scrolls right; invert natural touch pan delta
+                list.Add(MakeMouse(abs.X, abs.Y, Native.MouseEventHWheel, -dx));
+            }
+
+            var arr = list.ToArray();
+            return Native.SendInput((uint)arr.Length, arr, Marshal.SizeOf<Native.Input>()) == arr.Length;
+        }
+
         var flags = Native.MouseEventAbsolute | Native.MouseEventVirtualDesk | Native.MouseEventMove;
         if (input.Wheel != 0)
         {
             flags |= Native.MouseEventWheel;
         }
-        var phase = input.Phase.ToLowerInvariant();
-        if (phase is "down")
+        if (action is "down")
         {
             flags |= Native.MouseEventLeftDown;
         }
-        else if (phase is "up" or "cancel")
+        else if (action is "up" or "cancel")
         {
             flags |= Native.MouseEventLeftUp;
         }
 
-        var mouse = new Native.Input
-        {
-            Type = 0,
-            Mouse = new Native.MouseInput
-            {
-                X = abs.X,
-                Y = abs.Y,
-                MouseData = input.Wheel,
-                Flags = flags
-            }
-        };
+        var mouse = MakeMouse(abs.X, abs.Y, flags, input.Wheel);
         return Native.SendInput(1, [mouse], Marshal.SizeOf<Native.Input>()) == 1;
     }
 
@@ -153,14 +190,26 @@ public static class PointerInjector
         return true;
     }
 
+    private static Native.Input MakeMouse(int x, int y, uint flags, int mouseData) => new()
+    {
+        Type = 0,
+        Mouse = new Native.MouseInput
+        {
+            X = x,
+            Y = y,
+            MouseData = mouseData,
+            Flags = flags
+        }
+    };
+
     private static (int X, int Y) ToAbsolute(int x, int y)
     {
         var left = Native.GetSystemMetrics(76);
         var top = Native.GetSystemMetrics(77);
         var width = Math.Max(1, Native.GetSystemMetrics(78));
         var height = Math.Max(1, Native.GetSystemMetrics(79));
-        var ax = (int)Math.Round((x - left) * 65535.0 / (width - 1));
-        var ay = (int)Math.Round((y - top) * 65535.0 / (height - 1));
+        var ax = (int)Math.Round((x - left) * 65535.0 / Math.Max(1, width - 1));
+        var ay = (int)Math.Round((y - top) * 65535.0 / Math.Max(1, height - 1));
         return (Math.Clamp(ax, 0, 65535), Math.Clamp(ay, 0, 65535));
     }
 }
@@ -170,7 +219,10 @@ internal static class Native
     public const uint MouseEventMove = 0x0001;
     public const uint MouseEventLeftDown = 0x0002;
     public const uint MouseEventLeftUp = 0x0004;
+    public const uint MouseEventRightDown = 0x0008;
+    public const uint MouseEventRightUp = 0x0010;
     public const uint MouseEventWheel = 0x0800;
+    public const uint MouseEventHWheel = 0x1000;
     public const uint MouseEventAbsolute = 0x8000;
     public const uint MouseEventVirtualDesk = 0x4000;
 

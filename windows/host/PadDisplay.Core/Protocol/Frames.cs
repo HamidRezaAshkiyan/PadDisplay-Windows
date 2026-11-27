@@ -22,6 +22,15 @@ public static class Frames
         return buffer;
     }
 
+    public static byte[] Jpeg(long timestampUnixMs, ReadOnlySpan<byte> jpegBytes)
+    {
+        var buffer = new byte[9 + jpegBytes.Length];
+        buffer[0] = (byte)MessageType.Jpeg;
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(1), timestampUnixMs);
+        jpegBytes.CopyTo(buffer.AsSpan(9));
+        return buffer;
+    }
+
     public static byte[] Cursor(int x, int y, int hotX, int hotY, bool visible, byte[]? rgba, int width, int height)
     {
         var hasImage = rgba is { Length: > 0 };
@@ -72,6 +81,19 @@ public static class Frames
         keyframe = (payload[0] & 1) == 1;
         timestampUnixMs = BinaryPrimitives.ReadInt64LittleEndian(payload[1..]);
         annexB = payload[9..];
+        return true;
+    }
+
+    public static bool TryReadJpeg(ReadOnlySpan<byte> payload, out long timestampUnixMs, out ReadOnlySpan<byte> jpegBytes)
+    {
+        timestampUnixMs = 0;
+        jpegBytes = default;
+        if (payload.Length < 8)
+        {
+            return false;
+        }
+        timestampUnixMs = BinaryPrimitives.ReadInt64LittleEndian(payload);
+        jpegBytes = payload[8..];
         return true;
     }
 }

@@ -2,25 +2,86 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="PadDisplay" />
   <title>PadDisplay</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <main id="stage">
+  <div id="stage">
     <canvas id="screen"></canvas>
     <canvas id="cursor"></canvas>
-    <section id="gate">
-      <p class="brand">PadDisplay</p>
-      <h1 id="headline">Waiting for the desktop</h1>
-      <p id="detail">Keep this page open. Touch moves the pointer on the virtual monitor.</p>
-      <button id="full" type="button">Fill the screen</button>
-    </section>
-    <p id="latency" hidden></p>
-  </main>
+    <div id="connecting">
+      <div class="spinner"></div>
+      <div id="connecting-text">Connecting to Windows PC…</div>
+      <div id="connecting-sub">3-finger tap anywhere to toggle controls. Add to Home Screen for fullscreen.</div>
+    </div>
+  </div>
+
+  <!-- Auto-hiding floating HUD (3-finger tap to toggle) -->
+  <div id="hud" class="visible">
+    <div class="hud-group">
+      <span id="status-dot" class="dot offline"></span>
+      <span id="mode-badge" class="badge">Connecting</span>
+      <span id="fps-badge" class="muted">-- FPS</span>
+      <span id="telemetry-badge" class="muted">-- ms • 0.0 Mbps</span>
+    </div>
+    <div class="hud-group">
+      <button id="btn-upgrade" class="btn primary hidden">Upgrade to 60fps HTTPS</button>
+      <button id="btn-touch" class="btn active" title="Toggle Touch &amp; Apple Pencil Input">Touch: ON</button>
+      <button id="btn-fit" class="btn">Fit</button>
+      <button id="btn-fullscreen" class="btn">Fullscreen</button>
+      <button id="btn-hide" class="btn">Hide</button>
+    </div>
+  </div>
+
+  <!-- PIN / Approve-on-PC Security Modal -->
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Unlock PadDisplay</h2>
+      <p>Enter the 4-digit PIN shown in PadDisplay on your PC, or request 1-click approval.</p>
+      <div class="pin-row">
+        <input id="pin-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off" />
+        <button id="btn-pin-submit" class="btn primary">Unlock</button>
+      </div>
+      <div id="auth-status" class="auth-status"></div>
+      <div class="modal-actions">
+        <button id="btn-request-approval" class="btn">Request Approval on PC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-Tap HTTPS / 60fps WebCodecs Upgrade Guide Modal -->
+  <div id="upgrade-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Unlock 60fps HEVC / H.264 Mode</h2>
+      <p>iPad Safari requires HTTPS for hardware <code>WebCodecs</code> 60fps streaming. Do this quick one-time setup:</p>
+      <ol>
+        <li>
+          Tap <a id="cert-download-link" href="/cert.mobileconfig" class="inline-btn">Install Local CA Profile</a> and tap <strong>Allow</strong>.
+        </li>
+        <li>
+          Open iPad <strong>Settings → General → VPN &amp; Device Management</strong> → tap <strong>PadDisplay Local HTTPS (Windows)</strong> → <strong>Install</strong>.
+        </li>
+        <li>
+          Go to <strong>Settings → General → About → Certificate Trust Settings</strong> and enable full trust for <strong>PadDisplay Local CA</strong>.
+        </li>
+        <li>
+          Return here and open 60fps HTTPS mode:
+        </li>
+      </ol>
+      <div class="modal-actions">
+        <a id="open-https-link" href="#" class="btn primary">Open 60fps HTTPS Mode</a>
+        <button id="btn-close-modal" class="btn">Stay in HTTP Mode</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/viewer.js"></script>
 </body>
 </html>

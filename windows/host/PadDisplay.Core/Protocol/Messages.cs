@@ -50,6 +50,9 @@ public sealed class InputMessage
     [JsonPropertyName("kind")]
     public string Kind { get; set; } = "pointer";
 
+    [JsonPropertyName("action")]
+    public string? Action { get; set; }
+
     [JsonPropertyName("phase")]
     public string Phase { get; set; } = "move";
 
@@ -61,6 +64,12 @@ public sealed class InputMessage
 
     [JsonPropertyName("y")]
     public double Y { get; set; }
+
+    [JsonPropertyName("dx")]
+    public double? Dx { get; set; }
+
+    [JsonPropertyName("dy")]
+    public double? Dy { get; set; }
 
     [JsonPropertyName("pressure")]
     public double Pressure { get; set; }

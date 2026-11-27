@@ -1,92 +1,274 @@
-:root {
-  --ink: #e7e1d6;
-  --muted: #a3988c;
-  --amber: #e0a15a;
-  --bg: #121416;
-  --panel: rgba(18, 20, 22, 0.82);
-  color-scheme: dark;
+* {
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
-
-* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
-  height: 100%;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: "Avenir Next", "Segoe UI Variable", "Segoe UI", sans-serif;
-}
-
-#stage {
-  position: relative;
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  background:
-    radial-gradient(1200px 500px at 20% -10%, rgba(224, 161, 90, 0.16), transparent 55%),
-    var(--bg);
-}
-
-canvas {
-  position: absolute;
-  inset: 0;
+  padding: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #f5f5f7;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   touch-action: none;
 }
 
-#cursor { pointer-events: none; }
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
 
-#gate {
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  touch-action: none;
+}
+
+#screen.fill {
+  object-fit: cover;
+}
+
+#cursor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#connecting {
   position: absolute;
-  left: 1.25rem;
-  right: 1.25rem;
-  bottom: 1.5rem;
-  max-width: 36rem;
-  padding: 1.25rem 1.35rem 1.35rem;
-  background: var(--panel);
-  border: 1px solid rgba(231, 225, 214, 0.12);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.85);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 10;
 }
 
-.brand {
-  margin: 0;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-size: 0.78rem;
-  color: var(--amber);
+#connecting.hidden {
+  opacity: 0;
 }
 
-h1 {
-  margin: 0.35rem 0 0.4rem;
-  font-size: 1.7rem;
+#connecting-text {
+  font-size: 18px;
   font-weight: 600;
 }
 
-#detail {
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.4;
+#connecting-sub {
+  font-size: 13px;
+  color: #98989d;
+  text-align: center;
+  padding: 0 24px;
 }
 
-button {
-  margin-top: 1rem;
-  border: 0;
-  background: var(--amber);
-  color: #1a140e;
-  font: inherit;
-  font-weight: 650;
-  padding: 0.7rem 1rem;
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #0a84ff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 
-#latency {
-  position: absolute;
-  top: 0.8rem;
-  left: 0.9rem;
-  margin: 0;
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+#hud {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(28, 28, 30, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  z-index: 20;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+#hud.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -16px);
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot.online { background: #30d158; box-shadow: 0 0 8px #30d158; }
+.dot.offline { background: #ff9f0a; }
+
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.badge.h264 {
+  background: rgba(48, 209, 88, 0.2);
+  color: #30d158;
+}
+
+.muted {
+  font-size: 12px;
+  color: #aeaeb2;
   font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
-  color: var(--ink);
-  text-shadow: 0 1px 2px #000;
 }
 
-body.live #gate { display: none; }
+.btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f5f5f7;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn.active {
+  background: rgba(10, 132, 255, 0.28);
+  border-color: rgba(10, 132, 255, 0.7);
+}
+
+.btn.primary {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.modal-card {
+  max-width: 480px;
+  width: 100%;
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 22px;
+  line-height: 1.5;
+}
+
+.modal-card h2 {
+  margin: 0 0 8px 0;
+  font-size: 19px;
+}
+
+.modal-card p {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  color: #d1d1d6;
+}
+
+.modal-card ol {
+  margin: 0 0 18px 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: #e5e5ea;
+}
+
+.modal-card li {
+  margin-bottom: 10px;
+}
+
+.inline-btn {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #0a84ff;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.pin-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+#pin-input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 8px;
+  text-align: center;
+  padding: 10px 14px;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#pin-input:focus {
+  border-color: #0a84ff;
+}
+
+.auth-status {
+  min-height: 20px;
+  font-size: 13px;
+  color: #ff9f0a;
+  margin-bottom: 12px;
+}

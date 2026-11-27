@@ -73,7 +73,16 @@ public sealed class VideoEncoder : IDisposable
     public string? CodecString => _codecString;
     public byte[]? Description => _description;
 
-    public static VideoEncoder Create(ID3D11Device device, CodecKind preferred, int width, int height, int fps, bool allowHevc)
+    public static VideoEncoder Create(
+        ID3D11Device device,
+        CodecKind preferred,
+        int width,
+        int height,
+        int fps,
+        bool allowHevc,
+        double bitrateMultiplier = 1.0,
+        int gopFrames = 60,
+        bool avoidHardwareAvc = false)
     {
         MediaFoundationStartup.Ensure();
         var order = new List<CodecKind>();
@@ -92,7 +101,7 @@ public sealed class VideoEncoder : IDisposable
         {
             try
             {
-                return Open(device, codec, width, height, fps);
+                return Open(device, codec, width, height, fps, bitrateMultiplier, gopFrames, avoidHardwareAvc);
             }
             catch (Exception ex)
             {
@@ -339,15 +348,24 @@ public sealed class VideoEncoder : IDisposable
         _outputTypeAccepted = true;
     }
 
-    private static VideoEncoder Open(ID3D11Device device, CodecKind codec, int width, int height, int fps)
+    private static VideoEncoder Open(
+        ID3D11Device device,
+        CodecKind codec,
+        int width,
+        int height,
+        int fps,
+        double bitrateMultiplier,
+        int gopFrames,
+        bool avoidHardwareAvc)
     {
         var subtype = codec == CodecKind.Hevc ? VideoFormatGuids.Hevc : VideoFormatGuids.H264;
         var bitsPerPixel = codec == CodecKind.Hevc ? 0.07 : 0.11;
-        var bitrate = Math.Clamp((int)(width * (long)height * fps * bitsPerPixel / 1000), 2_000_000, 20_000_000);
-        // The Intel hardware H.264 encoder emits one opening IDR and then ignores
-        // force-key and GOP size, so a client that connects later never receives
-        // a decodable picture. The software H.264 encoder honors keyframe requests.
-        IMFActivate? activate = codec == CodecKind.Avc ? null : FindActivate(subtype, hardware: true);
+        var rawBitrate = width * (long)height * fps * bitsPerPixel * Math.Clamp(bitrateMultiplier, 0.35, 2.5);
+        var bitrate = Math.Clamp((int)rawBitrate, 2_000_000, 24_000_000);
+        // Intel hardware H.264 MFT can ignore force-key / GOP size on some drivers,
+        // so fall back to software H.264 only on Intel adapters while keeping NVENC/AMF hardware H.264.
+        var skipHw = codec == CodecKind.Avc && avoidHardwareAvc;
+        IMFActivate? activate = skipHw ? null : FindActivate(subtype, hardware: true);
         var hardware = activate != null;
         activate ??= FindActivate(subtype, hardware: false);
         if (activate == null)
@@ -368,7 +386,7 @@ public sealed class VideoEncoder : IDisposable
                 }
                 attrs.Set(LowLatency, 1u);
                 TrySet(attrs, BFrames, 0u);
-                TrySet(attrs, GopSize, 60u);
+                TrySet(attrs, GopSize, (uint)Math.Clamp(gopFrames, 15, 240));
                 TrySet(attrs, MeanBitrate, (uint)bitrate);
                 TrySet(attrs, RateControl, 0u);
 
